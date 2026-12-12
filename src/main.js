@@ -1,7 +1,5 @@
 
 import './style.css';
-import * as THREE from 'three';
-import { MindARThree } from 'mind-ar/dist/mindar-image-three.prod.js';
 
 const container = document.querySelector('#ar-container');
 const startButton = document.querySelector('#start-button');
@@ -11,12 +9,22 @@ const status = document.querySelector('#status');
 let mindarThree = null;
 
 async function startAR() {
+    startButton.disabled = true;
+    status.textContent = 'Загружаем AR-библиотеки...';
+
     try {
-        startButton.disabled = true;
+        // Загружаем библиотеки только после нажатия кнопки
+        const THREE = await import('three');
+        const mindarModule = await import(
+            'mind-ar/dist/mindar-image-three.prod.js'
+        );
+
+        const MindARThree = mindarModule.MindARThree;
+
         status.textContent = 'Запрашиваем доступ к камере...';
 
         mindarThree = new MindARThree({
-            container,
+            container: container,
             imageTargetSrc:
                 'https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind'
         });
@@ -36,20 +44,27 @@ async function startAR() {
         renderer.setAnimationLoop(() => {
             cube.rotation.x += 0.01;
             cube.rotation.y += 0.01;
+
             renderer.render(scene, camera);
         });
 
         stopButton.disabled = false;
-        status.textContent = 'AR запущен. Наведите камеру на демонстрационный маркер.';
+        status.textContent =
+            'Камера запущена! Наведите её на демонстрационный маркер.';
 
     } catch (error) {
-        console.error(error);
+        console.error('Ошибка AR:', error);
 
         status.textContent =
-            'Не удалось запустить AR. Проверьте разрешение на использование камеры.';
+            'Ошибка: ' + (error.message || 'не удалось запустить AR');
 
         if (mindarThree) {
-            mindarThree.stop();
+            try {
+                mindarThree.stop();
+            } catch (e) {
+                console.error(e);
+            }
+
             mindarThree = null;
         }
 
@@ -73,3 +88,5 @@ function stopAR() {
 
 startButton.addEventListener('click', startAR);
 stopButton.addEventListener('click', stopAR);
+
+console.log('AR Chemistry: JavaScript загружен');
