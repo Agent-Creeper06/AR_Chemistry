@@ -1,60 +1,73 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.js'
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+import * as THREE from 'three';
+import { MindARThree } from 'mind-ar/dist/mindar-image-three.prod.js';
 
-<div class="ticks"></div>
+const container = document.querySelector('#ar-container');
+const startButton = document.querySelector('#start-button');
+const stopButton = document.querySelector('#stop-button');
+const status = document.querySelector('#status');
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+let mindarThree = null;
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+async function startAR() {
+    try {
+        status.textContent = 'Запуск камеры...';
+        startButton.disabled = true;
 
-setupCounter(document.querySelector('#counter'))
+        mindarThree = new MindARThree({
+            container,
+            imageTargetSrc:
+                'https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind'
+        });
+
+        const { renderer, scene, camera } = mindarThree;
+
+        // Создаём привязку к первому маркеру
+        const anchor = mindarThree.addAnchor(0);
+
+        // Создаём тестовый 3D-объект
+        const geometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+
+        const material = new THREE.MeshNormalMaterial();
+
+        const cube = new THREE.Mesh(geometry, material);
+
+        anchor.group.add(cube);
+
+        await mindarThree.start();
+
+        renderer.setAnimationLoop(() => {
+            cube.rotation.x += 0.01;
+            cube.rotation.y += 0.01;
+
+            renderer.render(scene, camera);
+        });
+
+        stopButton.disabled = false;
+        status.textContent = 'Камера запущена. Наведите её на тестовый маркер.';
+
+    } catch (error) {
+        console.error(error);
+
+        status.textContent = 'Не удалось запустить AR. Проверьте камеру и консоль.';
+        startButton.disabled = false;
+    }
+}
+
+function stopAR() {
+    if (mindarThree) {
+        mindarThree.renderer.setAnimationLoop(null);
+        mindarThree.stop();
+        mindarThree = null;
+    }
+
+    container.replaceChildren();
+
+    startButton.disabled = false;
+    stopButton.disabled = true;
+
+    status.textContent = 'AR остановлен.';
+}
+
+startButton.addEventListener('click', startAR);
+stopButton.addEventListener('click', stopAR);
