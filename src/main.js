@@ -1,4 +1,5 @@
 
+import './style.css';
 import * as THREE from 'three';
 import { MindARThree } from 'mind-ar/dist/mindar-image-three.prod.js';
 
@@ -11,8 +12,8 @@ let mindarThree = null;
 
 async function startAR() {
     try {
-        status.textContent = 'Запуск камеры...';
         startButton.disabled = true;
+        status.textContent = 'Запрашиваем доступ к камере...';
 
         mindarThree = new MindARThree({
             container,
@@ -22,14 +23,10 @@ async function startAR() {
 
         const { renderer, scene, camera } = mindarThree;
 
-        // Создаём привязку к первому маркеру
         const anchor = mindarThree.addAnchor(0);
 
-        // Создаём тестовый 3D-объект
         const geometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
-
         const material = new THREE.MeshNormalMaterial();
-
         const cube = new THREE.Mesh(geometry, material);
 
         anchor.group.add(cube);
@@ -39,17 +36,23 @@ async function startAR() {
         renderer.setAnimationLoop(() => {
             cube.rotation.x += 0.01;
             cube.rotation.y += 0.01;
-
             renderer.render(scene, camera);
         });
 
         stopButton.disabled = false;
-        status.textContent = 'Камера запущена. Наведите её на тестовый маркер.';
+        status.textContent = 'AR запущен. Наведите камеру на демонстрационный маркер.';
 
     } catch (error) {
         console.error(error);
 
-        status.textContent = 'Не удалось запустить AR. Проверьте камеру и консоль.';
+        status.textContent =
+            'Не удалось запустить AR. Проверьте разрешение на использование камеры.';
+
+        if (mindarThree) {
+            mindarThree.stop();
+            mindarThree = null;
+        }
+
         startButton.disabled = false;
     }
 }
@@ -65,7 +68,6 @@ function stopAR() {
 
     startButton.disabled = false;
     stopButton.disabled = true;
-
     status.textContent = 'AR остановлен.';
 }
 
